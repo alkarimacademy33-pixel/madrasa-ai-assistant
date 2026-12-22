@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 const express = require("express");
 const crypto = require("crypto");
@@ -13,7 +14,6 @@ const {
   GEMINI_API_KEY,
 } = process.env;
 
-// ইন-মেমোরি স্টোর (প্রোডাকশনে SQLite/PostgreSQL ব্যবহার করুন)
 const messages = [];
 const sessions = new Set();
 
@@ -98,7 +98,6 @@ async function sendMessengerReply(senderId, text) {
   return data;
 }
 
-// Webhook Verification (GET)
 app.get("/webhook", (req, res) => {
   const mode = req.query["hub.mode"];
   const token = req.query["hub.verify_token"];
@@ -110,7 +109,6 @@ app.get("/webhook", (req, res) => {
   return res.sendStatus(403);
 });
 
-// Receive Incoming Messages (POST) - কখনোই সরাসরি রিপ্লাই পাঠানো হবে না
 app.post("/webhook", async (req, res) => {
   res.sendStatus(200);
 
@@ -130,7 +128,7 @@ app.post("/webhook", async (req, res) => {
             incomingText: text,
             suggestedReply: draft,
             finalReply: null,
-            status: "pending", // pending | approved_sent | rejected | failed
+            status: "pending",
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           });
@@ -142,7 +140,6 @@ app.post("/webhook", async (req, res) => {
   }
 });
 
-// Admin Login
 app.post("/api/login", (req, res) => {
   const { password } = req.body || {};
   if (!ADMIN_PASSWORD || password !== ADMIN_PASSWORD) {
@@ -153,12 +150,10 @@ app.post("/api/login", (req, res) => {
   res.json({ token });
 });
 
-// Get Messages
 app.get("/api/messages", requireAdmin, (req, res) => {
   res.json({ messages });
 });
 
-// Approve (with optional edited reply) -> শুধুমাত্র এখানেই Messenger-এ পাঠানো হয়
 app.post("/api/messages/:id/approve", requireAdmin, async (req, res) => {
   const item = messages.find((m) => m.id === req.params.id);
   if (!item) return res.status(404).json({ error: "Message not found" });
@@ -184,7 +179,6 @@ app.post("/api/messages/:id/approve", requireAdmin, async (req, res) => {
   }
 });
 
-// Reject -> পাঠানো হবে না
 app.post("/api/messages/:id/reject", requireAdmin, (req, res) => {
   const item = messages.find((m) => m.id === req.params.id);
   if (!item) return res.status(404).json({ error: "Message not found" });
@@ -197,7 +191,6 @@ app.post("/api/messages/:id/reject", requireAdmin, (req, res) => {
   res.json({ ok: true, message: item });
 });
 
-// Simple Admin Dashboard UI
 app.get("/", (req, res) => {
   res.type("html").send(`<!doctype html>
 <html lang="bn">
@@ -282,4 +275,4 @@ app.get("/", (req, res) => {
 </html>`);
 });
 
-app.listen(PORT, () => console.log(\`Server running on port \${PORT}\`));
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
